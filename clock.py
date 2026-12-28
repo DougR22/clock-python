@@ -1,9 +1,15 @@
+"""
+This moveable resizable clock was generated in VS Code by Codex GPT-6.2 Sol with Medium reasoning effort.
+The prompt was to generate this code given the Clock.java file that was created first.
+"""
+
 import tkinter as tk
 from datetime import datetime
 from tkinter import font
 
 
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+# Use a full-length date and time to size the fixed-width display.
 WIDEST_DISPLAY = "00:00:00  Wed 12/31"
 PAD_X, PAD_Y = 18, 12
 MIN_WIDTH, MIN_HEIGHT = 100, 44
@@ -26,6 +32,7 @@ CURSORS = (
 
 
 def resize_direction(position, length):
+    # Return -1 for the leading edge, 0 for the interior, or 1 for the trailing edge.
     if position < RESIZE_MARGIN:
         return -1
     return int(position >= length - RESIZE_MARGIN)
@@ -35,10 +42,12 @@ class Clock:
     def __init__(self, window):
         self.window = window
         window.title("Digital Clock")
+        # Remove the window frame so the display itself handles moving and resizing.
         window.overrideredirect(True)
         window.minsize(MIN_WIDTH, MIN_HEIGHT)
 
         self.clock_font = font.nametofont("TkFixedFont", root=window).copy()
+        # Negative Tk font sizes are measured in pixels, like the window dimensions.
         self.clock_font.configure(size=-16, weight="bold")
         self.measure_font = self.clock_font.copy()
         self.display = tk.Label(
@@ -47,6 +56,7 @@ class Clock:
         )
         self.display.pack(fill="both", expand=True)
 
+        # Size the window for the display and center it on the screen.
         width = max(MIN_WIDTH, self.clock_font.measure(WIDEST_DISPLAY) + 2 * PAD_X)
         height = max(MIN_HEIGHT, self.clock_font.metrics("linespace") + 2 * PAD_Y)
         x = (window.winfo_screenwidth() - width) // 2
@@ -70,6 +80,7 @@ class Clock:
         self.display.configure(
             text=f"{now:%H:%M:%S}  {WEEKDAYS[now.weekday()]} {now.month}/{now.day}"
         )
+        # Schedule the next refresh through Tk's event loop.
         self.window.after(200, self.update_time)
 
     def apply_colors(self):
@@ -79,6 +90,7 @@ class Clock:
     def fit_font(self, event):
         width = event.width - 2 * PAD_X
         height = event.height - 2 * PAD_Y
+        # Binary-search for the largest font that fits, using a copy to measure each size.
         smallest, largest = 1, max(1, height)
         while smallest < largest:
             size = (smallest + largest + 1) // 2
@@ -102,6 +114,7 @@ class Clock:
         self.display.configure(cursor=CURSORS[vertical + 1][horizontal + 1])
 
     def start_drag(self, event):
+        # Capture screen coordinates and window bounds at the start of the gesture.
         self.drag_origin = event.x_root, event.y_root
         self.dragged = False
         self.drag_edges = self.edges_at(event)
@@ -118,12 +131,14 @@ class Clock:
         self.dragged = self.dragged or dx != 0 or dy != 0
         x, y, width, height = self.start_bounds
         horizontal, vertical = self.drag_edges
+        # Dragging from the interior moves the window. Edges and corners resize it.
         if horizontal == 0 and vertical == 0:
             self.window.geometry(f"+{x + dx}+{y + dy}")
             return
 
         new_width = max(MIN_WIDTH, width + horizontal * dx)
         new_height = max(MIN_HEIGHT, height + vertical * dy)
+        # Keep the opposite edge fixed when resizing from the left or top.
         if horizontal < 0:
             x += width - new_width
         if vertical < 0:
@@ -131,6 +146,7 @@ class Clock:
         self.window.geometry(f"{new_width}x{new_height}+{x}+{y}")
 
     def end_drag(self, event):
+        # A click without pointer movement advances to the next color pair.
         if self.drag_origin is not None and not self.dragged:
             self.color_index = (self.color_index + 1) % len(COLORS)
             self.apply_colors()
